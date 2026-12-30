@@ -1,12 +1,92 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Apni Kamai</title>
+<style>
+body{font-family:Arial;background:#f1f5f9;margin:0;color:#172554}
+header{background:#075e35;color:white;padding:22px;text-align:center}
+main{padding:16px}
+.card{background:white;padding:18px;margin:14px 0;border-radius:12px;box-shadow:0 2px 8px #ddd}
+input,select,button{width:100%;padding:13px;margin:8px 0;box-sizing:border-box;border-radius:7px;border:1px solid #ccc;font-size:16px}
+button{background:#087b45;color:white;border:0;font-weight:bold}
+h2{color:#087b45}
+</style>
 </head>
 <body>
+<header>
 <h1>Apni Kamai</h1>
-<p>Recharge and Referral Website</p>
+<p>Recharge & Referral Website</p>
+</header>
+<main>
+<div class="card">
+<h2>मोबाइल लॉगिन</h2>
+<input type="tel" id="mobile" placeholder="अपना मोबाइल नंबर डालें" maxlength="10">
+<button onclick="login()">Login करें</button>
+<p id="loginMsg"></p>
+</div>
+
+<div class="card">
+<h2>Recharge Category</h2>
+<select id="network">
+<option value="">ऑपरेटर चुनें</option>
+<option>Airtel</option>
+<option>Jio</option>
+<option>Vi</option>
+<option>BSNL</option>
+</select>
+<input type="tel" id="number" placeholder="रिचार्ज मोबाइल नंबर" maxlength="10">
+<input type="number" id="amount" placeholder="रिचार्ज राशि ₹">
+</div>
+
+<div class="card">
+<h2>10 कैटेगरी की प्रगति</h2>
+<p id="progress">0 / 10 पूरी</p>
+<button onclick="completeCategory()">कैटेगरी पूरी करें</button>
+</div>
+
+<div class="card">
+<h2>रिचार्ज रिक्वेस्ट</h2>
+<button onclick="requestRecharge()">रिक्वेस्ट भेजें</button>
+<p id="result"></p>
+</div>
+</main>
+<script>
+let count=Number(localStorage.getItem("categoryCount")||0);
+function update(){
+document.getElementById("progress").innerText=count+" / 10 पूरी";
+}
+function login(){
+let m=document.getElementById("mobile").value;
+if(!/^[0-9]{10}$/.test(m)){
+alert("सही 10 अंकों का मोबाइल नंबर डालें");
+return;
+}
+document.getElementById("loginMsg").innerText="मोबाइल नंबर दर्ज हो गया।";
+}
+function completeCategory(){
+if(count<10)count++;
+localStorage.setItem("categoryCount",count);
+update();
+}
+function requestRecharge(){
+if(count<10){
+alert("पहले 10 कैटेगरी पूरी करें");
+return;
+}
+let n=document.getElementById("network").value;
+let m=document.getElementById("number").value;
+let a=document.getElementById("amount").value;
+if(!n||!/^[0-9]{10}$/.test(m)||!a||Number(a)<=0){
+alert("सभी जानकारी सही भरें");
+return;
+}
+document.getElementById("result").innerText=
+"रिक्वेस्ट तैयार है। सर्वर और Admin Panel से कनेक्शन जोड़ना बाकी है।";
+}
+update();
+</script>
 </body>
 </html>

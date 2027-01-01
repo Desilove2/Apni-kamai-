@@ -1,1 +1,41 @@
-
+if(!snap.exists){msg("authMsg","प्रोफाइल नहीं मिली। कृपया Admin से संपर्क करें।");return}
+ currentProfile=snap.data();
+ $("authCard").classList.add("hidden");$("userCard").classList.remove("hidden");
+ $("welcome").textContent="नमस्ते, "+(currentProfile.name||"यूजर");
+ $("userId").textContent="आपकी ID: "+user.uid.slice(0,8).toUpperCase();
+ const n=Number(currentProfile.referrals||0);$("count").textContent=n;makeSlots(n);
+ $("refLink").value=referralUrl(currentProfile.referralCode);
+ $("requestBtn").disabled=n<10;
+ $("requestBtn").textContent=n>=10?"Recharge Request भेजें":"10 रेफरल पूरे होने पर रिक्वेस्ट भेजें";
+ if(user.email===ADMIN_EMAIL){$("adminCard").classList.remove("hidden");await loadAdmin()}
+}
+$("registerBtn").onclick=async()=>{
+ try{
+  const name=$("name").value.trim(),phone=$("phone").value.trim(),email=$("email").value.trim(),pass=$("password").value;
+  if(!name||!phone||!email||pass.length<6){msg("authMsg","नाम, मोबाइल, ईमेल और कम से कम 6 अक्षर का पासवर्ड भरें।");return}
+  const cred=await auth.createUserWithEmailAndPassword(email,pass);
+  await createProfile(cred.user,name,phone,refFromUrl);
+  msg("authMsg","रजिस्ट्रेशन सफल।");await loadProfile(cred.user);
+ }catch(e){msg("authMsg",e.message)}
+};
+$("loginBtn").onclick=async()=>{try{const c=await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value);await loadProfile(c.user)}catch(e){msg("authMsg",e.message)}};
+$("logoutBtn").onclick=()=>auth.signOut();
+$("copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText($("refLink").value);msg("requestMsg","लिंक कॉपी हो गया।")}catch(e){$("refLink").select();msg("requestMsg","लिंक चुन लिया है; Copy दबाएँ।")}};
+$("requestBtn").onclick=async()=>{
+ try{
+  if(!currentUser||Number(currentProfile.referrals||0)<10)return;
+  const operator=$("operator").value,phone=$("rechargePhone").value.trim(),plan=$("plan").value;
+  if(!operator||!phone||!plan){msg("requestMsg","ऑपरेटर, मोबाइल नंबर और प्लान चुनें।");return}
+  await db.collection("rechargeRequests").add({uid:currentUser.uid,name:currentProfile.name,phone,operator,plan,status:"pending",createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  msg("requestMsg","रिक्वेस्ट Admin को भेज दी गई है।");
+ }catch(e){msg("requestMsg",e.message)}
+};
+async function loadAdmin(){
+ const snap=await db.collection("rechargeRequests").orderBy("createdAt","desc").limit(50).get();
+ $("adminList").innerHTML=snap.empty?"अभी कोई रिक्वेस्ट नहीं है.":snap.docs.map(d=>{const x=d.data();return `<div style="border-top:1px solid #e4e8ef;padding:10px 0"><b>${x.operator||""} ${x.plan||""}</b><br>नाम: ${x.name||""}<br>मोबाइल: ${x.phone||""}<br>स्थिति: ${x.status||"pending"}<br><small>ID: ${d.id}</small></div>`}).join("");
+}
+$("refreshAdmin").onclick=loadAdmin;
+auth.onAuthStateChanged(async user=>{
+ currentUser=user;
+ if(user){try{await loadProfile(user)}catch(e){msg("authMsg",e.message)}}
+ else{$("authCard").classList.remove("hidd
